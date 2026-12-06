@@ -25,6 +25,7 @@ import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.utils.misc.NbtUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.Click;
@@ -571,6 +572,36 @@ public class BetterSearchTabScreen extends TabScreen {
         back.action = this::closeInline;
         top.add(back).widget();
         top.add(theme.label(m.title, true)).expandX().widget();
+
+        WButton copy = theme.button("Copy");
+        copy.tooltip = "Copy this module's config to clipboard.";
+        copy.action = () -> {
+            if (NbtUtils.toClipboard(m)) {
+                if (statusLabel != null) {
+                    statusBeforeInline = "Copied config: " + m.title;
+                    statusLabel.set(statusBeforeInline);
+                }
+            } else if (statusLabel != null) {
+                statusLabel.set("Failed to copy config: " + m.title);
+            }
+        };
+        top.add(copy).right().widget();
+
+        WButton paste = theme.button("Paste");
+        paste.tooltip = "Paste module config from clipboard.";
+        paste.action = () -> {
+            if (NbtUtils.fromClipboard(m)) {
+                showInline();
+                if (statusLabel != null) {
+                    statusBeforeInline = "Pasted config: " + m.title;
+                    statusLabel.set(statusBeforeInline);
+                }
+            } else if (statusLabel != null) {
+                statusLabel.set("Clipboard has no valid config for " + m.title + ".");
+            }
+        };
+        top.add(paste).right().widget();
+
         inlineActiveBox = theme.checkbox(m.isActive());
         inlineActiveBox.action = () -> {
             if (m.isActive() != inlineActiveBox.checked) {
