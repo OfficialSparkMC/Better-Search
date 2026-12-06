@@ -16,6 +16,8 @@ A Meteor Client addon (Minecraft 26.3) that adds a proper `Search` tab to the Cl
 * **Learns what you use** — toggling a module bumps it up in future results. Stored in `meteor-client/better-search-usage.json`, delete it to reset.
 * Toggling never reshuffles the list — order only changes when your search text does.
 * Left-click toggles a module, right-click opens its settings right inside the tab (or the normal Meteor window if you turn that off).
+* **Copy/Paste module config** from the inline settings view (uses Meteor's clipboard config format).
+* Works in the main menu too (keybind opens Better Search outside a world).
 * Keyboard: `Up/Down` to move, `Enter` to toggle, `Right` for settings, `Esc` to close.
 * Command: `.better-search`, or `.bs` for short. `.bs <text>` lists matches, `.bs toggle <text>` toggles the best one.
 

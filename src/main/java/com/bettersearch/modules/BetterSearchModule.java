@@ -167,6 +167,7 @@ public class BetterSearchModule extends Module {
         super(BetterSearchAddon.CATEGORY, "better-search", "Wurst-like Navigator search tab for all modules. Right-Ctrl opens it.", "navigator", "search", "find", "bs");
         keybind.set(true, KEY_RCONTROL, 0);
         chatFeedback = false;
+        runInMainMenu = true;
         UsageTracker.load();
     }
 

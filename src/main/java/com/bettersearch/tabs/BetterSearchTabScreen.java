@@ -25,10 +25,14 @@ import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.utils.misc.NbtUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.nbt.CompoundTag;
+
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -537,6 +541,43 @@ public class BetterSearchTabScreen extends TabScreen {
         searchBox.setFocused(true);
     }
 
+    private boolean copyModuleConfig(Module m) {
+        return NbtUtils.toClipboard(m.toTag());
+    }
+
+    private boolean pasteModuleConfig(Module m) {
+        CompoundTag tag = NbtUtils.fromClipboard();
+        if (tag == null) return false;
+
+        String name = tag.getStringOr("name", "");
+        if (!name.isEmpty() && !name.equals(m.name)) return false;
+
+        // Full module config (module.toTag() format).
+        CompoundTag source = m.toTag();
+        boolean full = source != null;
+        if (full) {
+            for (String key : source.keySet()) {
+                if (!tag.contains(key)) {
+                    full = false;
+                    break;
+                }
+            }
+        }
+        if (full) {
+            m.fromTag(tag);
+            return true;
+        }
+
+        // Fallback: Meteor ModuleScreen format (name + settings only).
+        Optional<CompoundTag> settings = tag.getCompound("settings");
+        if (settings.isPresent()) {
+            m.settings.fromTag(settings.get());
+            return true;
+        }
+
+        return false;
+    }
+
     private void showInline() {
         Module m = inlineModule;
         if (m == null || menuList == null || menuScroll == null) return;
@@ -570,6 +611,37 @@ public class BetterSearchTabScreen extends TabScreen {
         back.action = this::closeInline;
         top.add(back).widget();
         top.add(theme.label(m.title, true)).expandX().widget();
+
+        WButton copy = theme.button("Copy");
+        copy.tooltip = "Copy this module's config to clipboard.";
+        copy.action = () -> {
+            if (copyModuleConfig(m)) {
+                if (statusLabel != null) {
+                    statusBeforeInline = "Copied config: " + m.title;
+                    statusLabel.set(statusBeforeInline);
+                }
+            } else if (statusLabel != null) {
+                statusLabel.set("Failed to copy config: " + m.title);
+            }
+        };
+        top.add(copy).right().widget();
+
+        WButton paste = theme.button("Paste");
+        paste.tooltip = "Paste module config from clipboard.";
+        paste.action = () -> {
+            if (pasteModuleConfig(m)) {
+                // Rebuild menu so settings/keybind/active reflect the pasted values.
+                showInline();
+                if (statusLabel != null) {
+                    statusBeforeInline = "Pasted config: " + m.title;
+                    statusLabel.set(statusBeforeInline);
+                }
+            } else if (statusLabel != null) {
+                statusLabel.set("Clipboard has no valid config for " + m.title + ".");
+            }
+        };
+        top.add(paste).right().widget();
+
         inlineActiveBox = theme.checkbox(m.isActive());
         inlineActiveBox.action = () -> {
             if (m.isActive() != inlineActiveBox.checked) {
